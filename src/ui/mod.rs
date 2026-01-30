@@ -11,6 +11,7 @@ use state::TabManager;
 pub struct BrowserUI {
     _root: GtkBox,
     tab_manager: TabManager,
+    toolbar: Toolbar,
 }
 
 impl BrowserUI {
@@ -39,6 +40,11 @@ impl BrowserUI {
         Ok(Self {
             _root: root,
             tab_manager,
+            toolbar,
         })
+    }
+
+    pub fn focus_url_bar(&self) {
+        self.toolbar.focus_url_bar();
     }
 }

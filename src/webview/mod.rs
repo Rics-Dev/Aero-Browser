@@ -16,13 +16,15 @@ impl BrowserTab {
         let container = GtkBox::new(Orientation::Vertical, 0);
         parent.pack_start(&container, true, true, 0);
 
-        let url_callback: Rc<RefCell<Option<Box<dyn Fn(String)>>>> =
-            Rc::new(RefCell::new(None));
+        let url_callback: Rc<RefCell<Option<Box<dyn Fn(String)>>>> = Rc::new(RefCell::new(None));
 
         let callback_clone = url_callback.clone();
         let webview = WebViewBuilder::new()
             .with_url(initial_url)
             .with_navigation_handler(Box::new(move |url: String| {
+                if url == "about:blank" {
+                    return true;
+                }
                 if let Some(cb) = callback_clone.borrow().as_ref() {
                     cb(url);
                 }

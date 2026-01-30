@@ -1,6 +1,7 @@
 use tao::{
-    event::{Event, WindowEvent},
+    event::{ElementState, Event, KeyEvent, WindowEvent},
     event_loop::{ControlFlow, EventLoop},
+    keyboard::{Key, ModifiersState},
     window::{Window, WindowBuilder},
 };
 
@@ -31,14 +32,38 @@ impl BrowserApp {
     }
 
     pub fn run(self) -> anyhow::Result<()> {
-        self.event_loop.run(move |event, _, control_flow| {
+        let event_loop = self.event_loop;
+        let _window = self.window; // Keep window alive
+        let ui = self.ui;
+
+        let mut modifiers = ModifiersState::default();
+
+        event_loop.run(move |event, _, control_flow| {
             *control_flow = ControlFlow::Wait;
 
             match event {
-                Event::WindowEvent {
-                    event: WindowEvent::CloseRequested,
-                    ..
-                } => *control_flow = ControlFlow::Exit,
+                Event::WindowEvent { event, .. } => match event {
+                    WindowEvent::CloseRequested => *control_flow = ControlFlow::Exit,
+                    WindowEvent::ModifiersChanged(state) => {
+                        modifiers = state;
+                    }
+                    WindowEvent::KeyboardInput {
+                        event:
+                            KeyEvent {
+                                state: ElementState::Pressed,
+                                logical_key,
+                                ..
+                            },
+                        ..
+                    } => {
+                        if modifiers.control_key() {
+                            if let Key::Character("l") = logical_key {
+                                ui.focus_url_bar();
+                            }
+                        }
+                    }
+                    _ => {}
+                },
                 _ => {}
             }
         });

@@ -5,6 +5,7 @@ use crate::ui::state::TabManager;
 
 pub struct Toolbar {
     container: GtkBox,
+    url_entry: Entry,
 }
 
 impl Toolbar {
@@ -29,7 +30,10 @@ impl Toolbar {
         Self::setup_navigation(&back_btn, &fwd_btn, &reload_btn, &tab_manager);
         Self::setup_url_navigation(&url_entry, &tab_manager);
 
-        Self { container }
+        Self {
+            container,
+            url_entry,
+        }
     }
 
     fn setup_navigation(
@@ -61,13 +65,21 @@ impl Toolbar {
     }
 
     fn setup_url_navigation(url_entry: &Entry, tab_manager: &TabManager) {
-        let entry_clone = url_entry.clone();
-        let manager = tab_manager.clone();
-
         let manager = tab_manager.clone();
         url_entry.connect_activate(move |entry| {
             if let Some(tab) = manager.active_tab() {
-                tab.load_url(&entry.text());
+                let text = entry.text();
+                let url = if text.starts_with("http://") || text.starts_with("https://") {
+                    text.to_string()
+                } else if text.contains(' ') || !text.contains('.') {
+                    // Search
+                    format!("https://google.com/search?q={}", text.replace(" ", "+"))
+                } else {
+                    // Assume URL, prepend https://
+                    format!("https://{}", text)
+                };
+
+                tab.load_url(&url);
             }
         });
 
@@ -79,5 +91,9 @@ impl Toolbar {
 
     pub fn widget(&self) -> &GtkBox {
         &self.container
+    }
+
+    pub fn focus_url_bar(&self) {
+        self.url_entry.grab_focus();
     }
 }

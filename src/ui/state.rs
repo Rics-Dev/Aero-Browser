@@ -13,6 +13,7 @@ struct TabManagerInner {
     tabs: Vec<BrowserTab>,
     active_index: Option<usize>,
     webview_stack: GtkBox,
+    url_callback: Option<Rc<dyn Fn(String)>>,
 }
 
 impl TabManager {
@@ -22,6 +23,7 @@ impl TabManager {
                 tabs: Vec::new(),
                 active_index: None,
                 webview_stack,
+                url_callback: None,
             })),
         }
     }
@@ -37,6 +39,13 @@ impl TabManager {
         }
 
         let tab = BrowserTab::new(&inner.webview_stack, "https://google.com");
+
+        // If there's a registered callback, apply it to the new tab
+        if let Some(callback) = &inner.url_callback {
+            let cb = callback.clone();
+            tab.set_url_callback(move |url| cb(url));
+        }
+
         tab.show();
 
         let index = inner.tabs.len();
@@ -78,7 +87,9 @@ impl TabManager {
     where
         F: Fn(String) + Clone + 'static,
     {
-        let inner = self.inner.borrow();
+        let mut inner = self.inner.borrow_mut();
+        inner.url_callback = Some(Rc::new(callback.clone()));
+
         for tab in &inner.tabs {
             tab.set_url_callback(callback.clone());
         }
