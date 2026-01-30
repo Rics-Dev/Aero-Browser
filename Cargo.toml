@@ -4,7 +4,13 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-wry = "0.54.1" 
+wry = "0.54.1"
 tao = "0.34.5"
 gtk = "0.18.1"
 glib = "0.21.5"
+anyhow = "1.0.100"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

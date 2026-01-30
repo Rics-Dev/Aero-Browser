@@ -1,0 +1,78 @@
+use gtk::Box as GtkBox;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::webview::BrowserTab;
+
+#[derive(Clone)]
+pub struct TabManager {
+    inner: Rc<RefCell<TabManagerInner>>,
+}
+
+struct TabManagerInner {
+    tabs: Vec<BrowserTab>,
+    active_index: Option<usize>,
+    webview_stack: GtkBox,
+}
+
+impl TabManager {
+    pub fn new(webview_stack: GtkBox) -> Self {
+        Self {
+            inner: Rc::new(RefCell::new(TabManagerInner {
+                tabs: Vec::new(),
+                active_index: None,
+                webview_stack,
+            })),
+        }
+    }
+
+    pub fn create_tab(&self) {
+        let mut inner = self.inner.borrow_mut();
+
+        let tab = BrowserTab::new(&inner.webview_stack, "https://google.com");
+
+        for existing_tab in &inner.tabs {
+            existing_tab.hide();
+        }
+
+        tab.show();
+
+        let index = inner.tabs.len();
+        inner.tabs.push(tab);
+        inner.active_index = Some(index);
+    }
+
+    pub fn switch_to(&self, index: usize) {
+        let inner = self.inner.borrow();
+
+        for tab in &inner.tabs {
+            tab.hide();
+        }
+
+        if let Some(tab) = inner.tabs.get(index) {
+            tab.show();
+        }
+
+        drop(inner);
+        self.inner.borrow_mut().active_index = Some(index);
+    }
+
+    pub fn active_tab(&self) -> Option<BrowserTab> {
+        let inner = self.inner.borrow();
+        inner.active_index.and_then(|i| inner.tabs.get(i).cloned())
+    }
+
+    pub fn tab_count(&self) -> usize {
+        self.inner.borrow().tabs.len()
+    }
+
+    pub fn set_url_callback<F>(&self, callback: F)
+    where
+        F: Fn(String) + Clone + 'static,
+    {
+        let inner = self.inner.borrow();
+        for tab in &inner.tabs {
+            tab.set_url_callback(callback.clone());
+        }
+    }
+}
