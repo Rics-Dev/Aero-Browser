@@ -29,12 +29,14 @@ impl TabManager {
     pub fn create_tab(&self) {
         let mut inner = self.inner.borrow_mut();
 
-        let tab = BrowserTab::new(&inner.webview_stack, "https://google.com");
-
-        for existing_tab in &inner.tabs {
-            existing_tab.hide();
+        // Hide current active tab if it exists
+        if let Some(index) = inner.active_index {
+            if let Some(active_tab) = inner.tabs.get(index) {
+                active_tab.hide();
+            }
         }
 
+        let tab = BrowserTab::new(&inner.webview_stack, "https://google.com");
         tab.show();
 
         let index = inner.tabs.len();
@@ -43,18 +45,24 @@ impl TabManager {
     }
 
     pub fn switch_to(&self, index: usize) {
-        let inner = self.inner.borrow();
+        let mut inner = self.inner.borrow_mut();
 
-        for tab in &inner.tabs {
-            tab.hide();
+        if inner.active_index == Some(index) {
+            return;
         }
 
+        // Hide current active tab
+        if let Some(current_index) = inner.active_index {
+            if let Some(current_tab) = inner.tabs.get(current_index) {
+                current_tab.hide();
+            }
+        }
+
+        // Show new tab
         if let Some(tab) = inner.tabs.get(index) {
             tab.show();
+            inner.active_index = Some(index);
         }
-
-        drop(inner);
-        self.inner.borrow_mut().active_index = Some(index);
     }
 
     pub fn active_tab(&self) -> Option<BrowserTab> {

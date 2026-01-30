@@ -18,7 +18,6 @@ impl Toolbar {
         let fwd_btn = Button::with_label("→");
         let reload_btn = Button::with_label("⟳");
         let url_entry = Entry::new();
-        let go_btn = Button::with_label("Go");
 
         url_entry.set_hexpand(true);
 
@@ -26,10 +25,9 @@ impl Toolbar {
         container.pack_start(&fwd_btn, false, false, 0);
         container.pack_start(&reload_btn, false, false, 0);
         container.pack_start(&url_entry, true, true, 0);
-        container.pack_start(&go_btn, false, false, 0);
 
         Self::setup_navigation(&back_btn, &fwd_btn, &reload_btn, &tab_manager);
-        Self::setup_url_navigation(&url_entry, &go_btn, &tab_manager);
+        Self::setup_url_navigation(&url_entry, &tab_manager);
 
         Self { container }
     }
@@ -62,14 +60,9 @@ impl Toolbar {
         });
     }
 
-    fn setup_url_navigation(url_entry: &Entry, go_btn: &Button, tab_manager: &TabManager) {
+    fn setup_url_navigation(url_entry: &Entry, tab_manager: &TabManager) {
         let entry_clone = url_entry.clone();
         let manager = tab_manager.clone();
-        go_btn.connect_clicked(move |_| {
-            if let Some(tab) = manager.active_tab() {
-                tab.load_url(&entry_clone.text());
-            }
-        });
 
         let manager = tab_manager.clone();
         url_entry.connect_activate(move |entry| {
